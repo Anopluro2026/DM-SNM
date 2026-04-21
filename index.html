@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNM – Dashboard Análisis de Diseño | Nuevo Edificio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy:   #1F3864;
+    --navy2:  #2E5C8A;
+    --gold:   #BF9000;
+    --gold2:  #FFF2CC;
+    --gray:   #F4F6FA;
+    --gray2:  #E8ECF2;
+    --white:  #FFFFFF;
+    --text:   #1A2340;
+    --sub:    #5A6A8A;
+    --azul:   #2979C5;
+    --amarillo: #E6B800;
+    --verde:  #2D7A3A;
+    --morado: #7B3FA0;
+    --rojo:   #C0392B;
+    --shadow: 0 2px 14px rgba(31,56,100,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--gray); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%);
+    color: white; padding: 0;
+  }
+  .header-inner {
+    display: flex; align-items: center; gap: 20px;
+    padding: 18px 32px 14px;
+    border-bottom: 3px solid var(--gold);
+  }
+  .header-logo {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .header-title h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.5px; }
+  .header-title p { font-size: 0.82rem; opacity: 0.78; margin-top: 2px; }
+  .header-meta {
+    margin-left: auto; display: flex; gap: 24px; align-items: center;
+  }
+  .header-meta span { font-size: 0.78rem; opacity: 0.7; }
+  .header-meta strong { font-size: 1.05rem; display: block; opacity: 1; }
+
+  /* TABS */
+  .tabs {
+    background: var(--navy);
+    display: flex; gap: 2px; padding: 0 32px;
+  }
+  .tab {
+    padding: 10px 22px; font-size: 0.83rem; font-weight: 600;
+    color: rgba(255,255,255,0.6); cursor: pointer;
+    border-bottom: 3px solid transparent; transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: rgba(255,255,255,0.9); }
+  .tab.active { color: #fff; border-bottom-color: var(--gold); }
+
+  /* MAIN */
+  main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* KPI ROW */
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 22px; }
+  .kpi {
+    background: var(--white); border-radius: 10px;
+    padding: 16px 18px; box-shadow: var(--shadow);
+    border-top: 4px solid var(--navy2);
+    position: relative; overflow: hidden;
+  }
+  .kpi.gold  { border-top-color: var(--gold); }
+  .kpi.green { border-top-color: #2D7A3A; }
+  .kpi.red   { border-top-color: #C0392B; }
+  .kpi.purple{ border-top-color: #7B3FA0; }
+  .kpi-label { font-size: 0.72rem; color: var(--sub); text-transform: uppercase; letter-spacing: 0.7px; font-weight: 600; }
+  .kpi-value { font-size: 1.75rem; font-weight: 700; color: var(--navy); margin: 4px 0 2px; line-height: 1; }
+  .kpi-sub   { font-size: 0.75rem; color: var(--sub); }
+  .kpi-icon  { position: absolute; right: 14px; top: 14px; font-size: 1.6rem; opacity: 0.12; }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .grid-12 { display: grid; grid-template-columns: 1fr 2fr; gap: 18px; margin-bottom: 18px; }
+  .grid-21 { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; margin-bottom: 18px; }
+
+  /* CARD */
+  .card {
+    background: var(--white); border-radius: 10px;
+    padding: 20px 22px; box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 0.82rem; font-weight: 700; color: var(--navy);
+    text-transform: uppercase; letter-spacing: 0.6px;
+    margin-bottom: 16px; padding-bottom: 10px;
+    border-bottom: 2px solid var(--gray2);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); display:inline-block; }
+
+  /* CHART WRAPPER */
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { max-height: 280px; }
+  .chart-wrap.tall canvas { max-height: 340px; }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .data-table th {
+    background: var(--navy); color: white; padding: 8px 12px;
+    text-align: left; font-size: 0.73rem; text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .data-table td { padding: 8px 12px; border-bottom: 1px solid var(--gray2); vertical-align: middle; }
+  .data-table tr:hover td { background: var(--gray); }
+  .data-table tr:last-child td { border-bottom: none; font-weight: 700; background: var(--gray2); }
+  .color-badge {
+    display: inline-block; width: 12px; height: 12px;
+    border-radius: 3px; margin-right: 6px; vertical-align: middle;
+  }
+
+  /* PROGRESS BAR */
+  .prog-wrap { margin-bottom: 12px; }
+  .prog-label { display: flex; justify-content: space-between; font-size: 0.79rem; margin-bottom: 4px; }
+  .prog-bar { height: 10px; background: var(--gray2); border-radius: 5px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 5px; transition: width 0.6s ease; }
+
+  /* BUILDING DIAGRAM */
+  .building-diagram {
+    display: grid;
+    grid-template-columns: 3fr 1.2fr 1.2fr;
+    grid-template-rows: repeat(6, 52px);
+    gap: 6px; font-size: 0.78rem;
+  }
+  .bfloor {
+    border-radius: 7px; display: flex; align-items: center;
+    justify-content: center; text-align: center;
+    padding: 4px 8px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s; border: 2px solid transparent;
+    line-height: 1.2;
+  }
+  .bfloor:hover { transform: scale(1.02); border-color: var(--gold); }
+  .bfloor.principal { background: #D6E4F0; color: var(--navy); }
+  .bfloor.sec1 { background: #FFF2CC; color: #7A5900; }
+  .bfloor.sec2 { background: #E2EFDA; color: #2D5A1A; }
+  .bfloor.label {
+    background: none; border: none; font-weight: 700;
+    color: var(--navy); font-size: 0.75rem; text-align: center;
+    align-items: flex-end; padding-bottom: 4px;
+    grid-row: 1;
+  }
+  .legend-row { display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
+  .legend-box { width: 14px; height: 14px; border-radius: 3px; }
+
+  /* FILTER */
+  .filter-row { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
+  .filter-btn {
+    padding: 6px 16px; border-radius: 20px; border: 2px solid transparent;
+    font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    background: var(--white); color: var(--sub);
+  }
+  .filter-btn:hover { border-color: var(--navy2); color: var(--navy); }
+  .filter-btn.active { color: white; border-color: transparent; }
+  .filter-btn.all.active    { background: var(--navy); }
+  .filter-btn.azul.active   { background: var(--azul); }
+  .filter-btn.amarillo.active { background: var(--amarillo); color: #333; }
+  .filter-btn.verde.active  { background: var(--verde); }
+  .filter-btn.morado.active { background: var(--morado); }
+  .filter-btn.rojo.active   { background: var(--rojo); }
+
+  /* TOOLTIP CUSTOM */
+  .info-badge {
+    display: inline-block; background: var(--gold2); color: #7A5900;
+    font-size: 0.72rem; font-weight: 700; padding: 2px 8px;
+    border-radius: 10px; margin-left: 6px;
+  }
+
+  /* GAUGE / INDICATOR */
+  .gauge-row { display: flex; gap: 20px; }
+  .gauge { flex: 1; text-align: center; }
+  .gauge-val { font-size: 2rem; font-weight: 800; }
+  .gauge-lbl { font-size: 0.73rem; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; }
+  .gauge-sub { font-size: 0.78rem; color: var(--sub); margin-top: 2px; }
+
+  /* COMPARISON METER */
+  .meter-wrap { margin: 14px 0; }
+  .meter-label { font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .meter { height: 22px; background: var(--gray2); border-radius: 6px; overflow: visible; position: relative; }
+  .meter-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 10px; font-size: 0.75rem; font-weight: 700; color: white; }
+  .meter-line { position: absolute; top: -4px; bottom: -4px; width: 3px; background: #C0392B; border-radius: 2px; }
+  .meter-line-label { position: absolute; top: -20px; font-size: 0.68rem; color: #C0392B; font-weight: 700; transform: translateX(-50%); white-space: nowrap; }
+
+  /* DENSITY TABLE */
+  .density-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .density-name { width: 280px; font-size: 0.8rem; flex-shrink: 0; }
+  .density-bar-wrap { flex: 1; }
+  .density-val { width: 60px; text-align: right; font-size: 0.8rem; font-weight: 700; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .grid-2, .grid-3, .grid-12, .grid-21 { grid-template-columns: 1fr; }
+    main { padding: 16px; }
+  }
+
+  /* SCROLL */
+  .card { overflow-x: auto; }
+
+  /* Parking grid */
+  .park-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .park-card {
+    border-radius: 8px; padding: 14px; text-align: center;
+    background: var(--gray);
+  }
+  .park-card .park-num { font-size: 2rem; font-weight: 800; }
+  .park-card .park-lbl { font-size: 0.73rem; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; }
+  .park-card .park-sub { font-size: 0.76rem; color: var(--sub); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-logo">🏛️</div>
+    <div class="header-title">
+      <h1>Servicio Nacional de Migración — Análisis de Diseño</h1>
+      <p>Nuevo Edificio Sede Principal · Curundú, Avenida Dulcidio González · Panamá</p>
+    </div>
+    <div class="header-meta">
+      <div><span>Monto Estimado</span><strong>B/. 25,000,000</strong></div>
+      <div><span>Período</span><strong>2025 – 2028</strong></div>
+      <div><span>Área Construida</span><strong>13,347.50 m²</strong></div>
+    </div>
+  </div>
+  <nav class="tabs">
+    <div class="tab active" onclick="showPanel('resumen')">📊 Resumen General</div>
+    <div class="tab" onclick="showPanel('personal')">👥 Personal por Área</div>
+    <div class="tab" onclick="showPanel('espacios')">📐 Espacios y Áreas</div>
+    <div class="tab" onclick="showPanel('edificios')">🏗️ Programa Edificios</div>
+    <div class="tab" onclick="showPanel('parking')">🚗 Estacionamientos</div>
+  </nav>
+</header>
+
+<main>
+
+<!-- ═══════════════════════════════ PANEL 1: RESUMEN ═══════════════════════════════ -->
+<div class="panel active" id="panel-resumen">
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-icon">👥</div>
+      <div class="kpi-label">Total Personal SNM</div>
+      <div class="kpi-value">1,348</div>
+      <div class="kpi-sub">Funcionarios en 5 grupos funcionales</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-icon">📐</div>
+      <div class="kpi-label">Área Requerida SNM</div>
+      <div class="kpi-value">10,450<span style="font-size:1rem">m²</span></div>
+      <div class="kpi-sub">Áreas internas + circulación</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-icon">🏗️</div>
+      <div class="kpi-label">Área a Construir</div>
+      <div class="kpi-value">13,348<span style="font-size:1rem">m²</span></div>
+      <div class="kpi-sub">6 plantas · 3 edificios en "U"</div>
+    </div>
+    <div class="kpi purple">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-label">Densidad Media</div>
+      <div class="kpi-value">7.76<span style="font-size:1rem">m²</span></div>
+      <div class="kpi-sub">Metros cuadrados por funcionario</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-icon">🅿️</div>
+      <div class="kpi-label">Espacios Parking</div>
+      <div class="kpi-value">227<span style="font-size:1rem">+</span></div>
+      <div class="kpi-sub">Staff 150 · Público 60 · VIP 12+</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Personal por Grupo Funcional (Funcionarios)</div>
+      <div class="chart-wrap">
+        <canvas id="chartPersonalDonut"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Distribución de Área Interna por Grupo (m²)</div>
+      <div class="chart-wrap">
+        <canvas id="chartAreaGrupo"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-21">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Balance Espacial: Requerido vs. Disponible</div>
+
+      <div class="meter-wrap">
+        <div class="meter-label">
+          <span>Área Interna Requerida por SNM</span>
+          <span style="color:#2D7A3A;font-weight:700">10,449.5 m² de 13,347.5 m² disponibles → <strong>78.3% ocupado</strong></span>
+        </div>
+        <div class="meter" style="height:28px">
+          <div class="meter-fill" style="width:78.3%;background:linear-gradient(90deg,#1F3864,#2E5C8A)">10,449.5 m²</div>
+        </div>
+        <p style="font-size:0.74rem;color:var(--sub);margin-top:5px">Superávit disponible: 2,898 m² para circulación, áreas comunes, crecimiento futuro y servicios externos</p>
+      </div>
+
+      <div class="meter-wrap">
+        <div class="meter-label">
+          <span>Área Actual (Edificio Tumba Muerto)</span>
+          <span style="color:#C0392B">8,755 m² → déficit vs. requerimiento</span>
+        </div>
+        <div class="meter" style="height:28px">
+          <div class="meter-fill" style="width:65.6%;background:linear-gradient(90deg,#833C00,#C0392B)">8,755 m²</div>
+        </div>
+        <p style="font-size:0.74rem;color:var(--sub);margin-top:5px">El edificio actual cubre solo el 65.6% del área requerida por el SNM</p>
+      </div>
+
+      <div class="meter-wrap">
+        <div class="meter-label">
+          <span>Estacionamientos: Actual vs. Propuesto</span>
+          <span style="color:#2D7A3A">227+ vs ~201 actuales (+13%)</span>
+        </div>
+        <div class="meter" style="height:28px">
+          <div class="meter-fill" style="width:88.5%;background:linear-gradient(90deg,#2D7A3A,#4CAF50)">~201 actuales</div>
+        </div>
+        <p style="font-size:0.74rem;color:var(--sub);margin-top:5px">La nueva sede incluye edificio dedicado a estacionamientos (Edificio Secundario N°2)</p>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="gauge-row">
+          <div class="gauge">
+            <div class="gauge-val" style="color:var(--navy)">+52%</div>
+            <div class="gauge-lbl">Incremento de área</div>
+            <div class="gauge-sub">13,348 vs 8,755 m²</div>
+          </div>
+          <div class="gauge">
+            <div class="gauge-val" style="color:#2D7A3A">+13%</div>
+            <div class="gauge-lbl">Más estacionamientos</div>
+            <div class="gauge-sub">227 vs ~201 espacios</div>
+          </div>
+          <div class="gauge">
+            <div class="gauge-val" style="color:var(--gold)">3x</div>
+            <div class="gauge-lbl">Más accesos viales</div>
+            <div class="gauge-sub">4 vs 1 acceso</div>
+          </div>
+          <div class="gauge">
+            <div class="gauge-val" style="color:var(--morado)">3</div>
+            <div class="gauge-lbl">Sistemas transporte</div>
+            <div class="gauge-sub">Metro + MiBus + Taxi</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Resumen por Grupo</div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Grupo</th><th>Personal</th><th>Área (m²)</th><th>m²/pers.</th></tr>
+        </thead>
+        <tbody id="tablaSummary"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- end panel resumen -->
+
+
+<!-- ═══════════════════════════════ PANEL 2: PERSONAL ═══════════════════════════════ -->
+<div class="panel" id="panel-personal">
+
+  <div class="filter-row">
+    <span style="font-size:0.8rem;font-weight:700;color:var(--sub)">Filtrar por grupo:</span>
+    <button class="filter-btn all active" onclick="filterPersonal('all')">Todos</button>
+    <button class="filter-btn azul"     onclick="filterPersonal('azul')">🔵 Azul</button>
+    <button class="filter-btn amarillo" onclick="filterPersonal('amarillo')">🟡 Amarillo</button>
+    <button class="filter-btn verde"    onclick="filterPersonal('verde')">🟢 Verde</button>
+    <button class="filter-btn morado"   onclick="filterPersonal('morado')">🟣 Morado</button>
+    <button class="filter-btn rojo"     onclick="filterPersonal('rojo')">🔴 Rojo</button>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Personal por Grupo Funcional</div>
+      <div class="chart-wrap tall">
+        <canvas id="chartPersonalBar"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>% de Personal sobre el Total</div>
+      <div class="chart-wrap tall">
+        <canvas id="chartPersonalPie"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Detalle de Dependencias por Grupo de Color</div>
+    <table class="data-table" id="tablaPersonalDetalle">
+      <thead>
+        <tr>
+          <th>Grupo</th>
+          <th>Dependencias / Unidades</th>
+          <th style="text-align:right">Funcionarios</th>
+          <th style="text-align:right">Área Interna (m²)</th>
+          <th style="text-align:right">m² / Funcionario</th>
+          <th style="text-align:right">% del Total</th>
+        </tr>
+      </thead>
+      <tbody id="tablaPersonalBody"></tbody>
+    </table>
+  </div>
+
+</div><!-- end panel personal -->
+
+
+<!-- ═══════════════════════════════ PANEL 3: ESPACIOS ═══════════════════════════════ -->
+<div class="panel" id="panel-espacios">
+
+  <div class="kpi-row" style="grid-template-columns: repeat(4,1fr)">
+    <div class="kpi">
+      <div class="kpi-icon">📏</div>
+      <div class="kpi-label">Área Lote Total</div>
+      <div class="kpi-value">8,226<span style="font-size:1rem">m²</span></div>
+      <div class="kpi-sub">Lotes CU02-42 + CU03-43</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-icon">🏢</div>
+      <div class="kpi-label">Área Construida</div>
+      <div class="kpi-value">13,348<span style="font-size:1rem">m²</span></div>
+      <div class="kpi-sub">6 plantas · huella 4,000 m²</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-icon">🌳</div>
+      <div class="kpi-label">Área Abierta</div>
+      <div class="kpi-value">4,226<span style="font-size:1rem">m²</span></div>
+      <div class="kpi-sub">Estac. público, jardines, circulación</div>
+    </div>
+    <div class="kpi purple">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-label">Excedente Diseño</div>
+      <div class="kpi-value">+2,898<span style="font-size:1rem">m²</span></div>
+      <div class="kpi-sub">Sobre el requerimiento de 10,449 m²</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Distribución de Área por Grupo Funcional (m²)</div>
+      <div class="chart-wrap tall">
+        <canvas id="chartAreaBar"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Densidad de Uso (m² por Funcionario)</div>
+      <div style="margin-top:8px" id="densidadBars"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Plantas del Edificio Actual (Áreas m²)</div>
+      <div class="chart-wrap">
+        <canvas id="chartPlantasActual"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Comparativo de Áreas: Actual vs. Propuesto</div>
+      <div class="chart-wrap">
+        <canvas id="chartComparativo"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end panel espacios -->
+
+
+<!-- ═══════════════════════════════ PANEL 4: EDIFICIOS ═══════════════════════════════ -->
+<div class="panel" id="panel-edificios">
+
+  <div class="grid-12">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Diagrama del Programa Arquitectónico</div>
+      <p style="font-size:0.78rem;color:var(--sub);margin-bottom:14px">
+        Vista esquemática de la distribución por planta de los tres edificios en conformación "U". Haz clic en un nivel para ver el detalle.
+      </p>
+
+      <div class="building-diagram">
+        <!-- Labels fila 1 -->
+        <div class="bfloor label">🏢 Ed. Principal</div>
+        <div class="bfloor label">🏬 Ed. Sec. N°1</div>
+        <div class="bfloor label">🏗️ Ed. Sec. N°2</div>
+
+        <!-- Planta 6 -->
+        <div class="bfloor principal" onclick="showFloor('P6','principal')">P6 · Dirección General / Alta Dirección / Protocolo</div>
+        <div class="bfloor sec1" onclick="showFloor('P6','sec1')">P6 · Terrazas / Áreas técnicas</div>
+        <div class="bfloor sec2" onclick="showFloor('P6','sec2')">P6 · Dorms. Personal Juramentado (M/F)</div>
+
+        <!-- Planta 5 -->
+        <div class="bfloor principal" onclick="showFloor('P5','principal')">P5 · Asesoría Legal / Asuntos Internacionales / RRHH</div>
+        <div class="bfloor sec1" onclick="showFloor('P5','sec1')">P5 · Oficinas CAIPI / Salas de espera</div>
+        <div class="bfloor sec2" onclick="showFloor('P5','sec2')">P5 · Albergue Femenino</div>
+
+        <!-- Planta 4 -->
+        <div class="bfloor principal" onclick="showFloor('P4','principal')">P4 · Análisis de Riesgo / TI / Operaciones / UATIM</div>
+        <div class="bfloor sec1" onclick="showFloor('P4','sec1')">P4 · DGI / Banco Nacional</div>
+        <div class="bfloor sec2" onclick="showFloor('P4','sec2')">P4 · Albergue Masculino</div>
+
+        <!-- Planta 3 -->
+        <div class="bfloor principal" onclick="showFloor('P3','principal')">P3 · Administración / Finanzas / Compras / Auditoría</div>
+        <div class="bfloor sec1" onclick="showFloor('P3','sec1')">P3 · Docencia / Sala de Capacitación</div>
+        <div class="bfloor sec2" onclick="showFloor('P3','sec2')">P3 · Celdas Preventivas (M / F)</div>
+
+        <!-- Planta 2 -->
+        <div class="bfloor principal" onclick="showFloor('P2','principal')">P2 · Archivo / Almacén / Trámites / Naturalización</div>
+        <div class="bfloor sec1" onclick="showFloor('P2','sec1')">P2 · Concesiones / Cafetería Pública</div>
+        <div class="bfloor sec2" onclick="showFloor('P2','sec2')">P2 · Estacionamiento Staff</div>
+
+        <!-- Planta 1 / Baja -->
+        <div class="bfloor principal" onclick="showFloor('P1','principal')">P1 · Seguridad / Control Acceso / Lobby / Secretaría</div>
+        <div class="bfloor sec1" onclick="showFloor('P1','sec1')">P1 · Atención al Público / Trámites / Acceso principal</div>
+        <div class="bfloor sec2" onclick="showFloor('P1','sec2')">P1 · Estacionamiento Staff + Control Vehicular</div>
+      </div>
+
+      <div class="legend-row" style="margin-top:16px">
+        <div class="legend-item"><div class="legend-box" style="background:#D6E4F0;border:1px solid #2E5C8A"></div>Edificio Principal (Administrativo SNM)</div>
+        <div class="legend-item"><div class="legend-box" style="background:#FFF2CC;border:1px solid #BF9000"></div>Edificio Sec. N°1 (Público y Externas)</div>
+        <div class="legend-item"><div class="legend-box" style="background:#E2EFDA;border:1px solid #2D7A3A"></div>Edificio Sec. N°2 (Parking + Seguridad)</div>
+      </div>
+    </div>
+
+    <div class="card" id="floorDetail">
+      <div class="card-title"><span class="dot"></span>Detalle de Planta</div>
+      <div id="floorContent" style="font-size:0.83rem;color:var(--sub);line-height:1.7">
+        <p>👆 Haz clic en cualquier planta del diagrama para ver su detalle funcional.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Programa por Dependencias — Asignación Propuesta a Edificios</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Grupo</th>
+          <th>Dependencias</th>
+          <th>Funcionarios</th>
+          <th>Área (m²)</th>
+          <th>m²/pers.</th>
+          <th>Edificio Propuesto</th>
+          <th>Nivel Sugerido</th>
+        </tr>
+      </thead>
+      <tbody id="tablaPrograma"></tbody>
+    </table>
+  </div>
+
+</div><!-- end panel edificios -->
+
+
+<!-- ═══════════════════════════════ PANEL 5: PARKING ═══════════════════════════════ -->
+<div class="panel" id="panel-parking">
+
+  <div class="park-grid" style="margin-bottom:20px">
+    <div class="park-card" style="border-top:4px solid var(--navy)">
+      <div class="park-num" style="color:var(--navy)">150</div>
+      <div class="park-lbl">Staff SNM</div>
+      <div class="park-sub">Ed. Secundario N°2<br>Uso exclusivo empleados</div>
+    </div>
+    <div class="park-card" style="border-top:4px solid var(--gold)">
+      <div class="park-num" style="color:var(--gold)">60</div>
+      <div class="park-lbl">Público / Usuarios</div>
+      <div class="park-sub">Área abierta / Ed. Sec. N°1<br>Usuarios de trámites</div>
+    </div>
+    <div class="park-card" style="border-top:4px solid var(--morado)">
+      <div class="park-num" style="color:var(--morado)">12</div>
+      <div class="park-lbl">Autoridades / VIP</div>
+      <div class="park-sub">Ed. Principal (frente)<br>Acceso preferencial</div>
+    </div>
+    <div class="park-card" style="border-top:4px solid #C0392B">
+      <div class="park-num" style="color:#C0392B">≥8</div>
+      <div class="park-lbl">Accesibilidad (PcD)</div>
+      <div class="park-sub">≥5% del total (Ley 42)<br>Todos los edificios</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Distribución de Espacios de Estacionamiento</div>
+      <div class="chart-wrap">
+        <canvas id="chartParking"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Comparativo de Capacidad: Actual vs. Propuesto</div>
+      <div class="chart-wrap">
+        <canvas id="chartParkComp"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:0">
+    <div class="card-title"><span class="dot"></span>Análisis de Necesidad de Parking</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px">
+      <div>
+        <p style="font-size:0.83rem;margin-bottom:12px;color:var(--sub)"><strong style="color:var(--navy)">Estacionamiento para Personal:</strong> Con 1,348 funcionarios totales y asumiendo una tasa de motorización del ~45%, se estiman <strong>~607 vehículos</strong> potenciales. El edificio propuesto ofrece 150 espacios dedicados de staff, complementados con área abierta y rotación de turnos.</p>
+        <div class="prog-wrap">
+          <div class="prog-label"><span>Cobertura Staff (150 / ~607 estimados)</span><span>24.7%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:24.7%;background:var(--navy)"></div></div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-label"><span>Cobertura Público (60 / ~500 usuarios/día)</span><span>12%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:12%;background:var(--gold)"></div></div>
+        </div>
+        <p style="font-size:0.75rem;color:var(--sub);margin-top:8px">⚠️ Se recomienda revisar la cobertura de estacionamiento para staff e incorporar estrategia de transporte institucional y/o parqueo adicional en el diseño final.</p>
+      </div>
+      <div>
+        <table class="data-table">
+          <thead><tr><th>Tipo</th><th>Actual</th><th>Propuesto</th><th>Var.</th></tr></thead>
+          <tbody>
+            <tr><td>Staff</td><td>~110</td><td>150</td><td style="color:#2D7A3A">+36%</td></tr>
+            <tr><td>Público</td><td>~60</td><td>60</td><td style="color:var(--sub)">±0%</td></tr>
+            <tr><td>VIP / Autoridades</td><td>~15</td><td>12</td><td style="color:#C0392B">-20%</td></tr>
+            <tr><td>PcD (Ley 42)</td><td>Nd</td><td>≥8</td><td style="color:#2D7A3A">↑</td></tr>
+            <tr><td>Carga/Despacho</td><td>~6</td><td>4</td><td style="color:#C0392B">-33%</td></tr>
+            <tr><td>Motos / Bicicletas</td><td>—</td><td>Por definir</td><td>—</td></tr>
+            <tr><td><strong>TOTAL</strong></td><td><strong>~201</strong></td><td><strong>~234</strong></td><td style="color:#2D7A3A"><strong>+16%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end panel parking -->
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════
+const grupos = [
+  {
+    id: 'azul', nombre: 'Azul', color: '#2979C5', colorLight: '#D6E4F0',
+    personal: 436, area: 5214,
+    deps: 'Almacén · Archivos Generales · Correspondencia · Dir. Trámites Migratorios · Naturalización · Secretaría Judicial e Investigación · Oficina de Trámites Especiales · Tesorería · Visas Autorizadas',
+    edificio: 'Principal + Sec. N°1', nivel: 'P1–P3'
+  },
+  {
+    id: 'amarillo', nombre: 'Amarillo', color: '#E6B800', colorLight: '#FFF2CC',
+    personal: 145, area: 1107.5,
+    deps: 'Clínica del Colaborador · Dir. Comunicaciones Estratégicas · Dir. de Docencia · Dir. de Trámites Migratorios · Juzgado Ejecutor · Dir. de Planificación y Desarrollo Estratégico',
+    edificio: 'Principal', nivel: 'P3–P4'
+  },
+  {
+    id: 'verde', nombre: 'Verde', color: '#2D7A3A', colorLight: '#E2EFDA',
+    personal: 194, area: 1423,
+    deps: 'Administración y Finanzas · Auditoría · Bienes Patrimoniales · Compras · Contabilidad · Control Fiscal · Trámites / EGEO · Presupuesto · Servicios Generales · Transporte · Junta Disciplinaria',
+    edificio: 'Principal', nivel: 'P3'
+  },
+  {
+    id: 'morado', nombre: 'Morado', color: '#7B3FA0', colorLight: '#EDE0F4',
+    personal: 431, area: 1909,
+    deps: 'Análisis de Documentos · Dir. de Análisis de Riesgo · Dir. de Operaciones · Dir. de Tecnología e Innovación · Escolta · UATIM',
+    edificio: 'Principal', nivel: 'P4'
+  },
+  {
+    id: 'rojo', nombre: 'Rojo', color: '#C0392B', colorLight: '#FCE4D6',
+    personal: 142, area: 796,
+    deps: 'Asesoría Legal · Asuntos Internacionales · Despacho Superior · Impedimentos · Naturalización · Protocolo · Visas Autorizadas',
+    edificio: 'Principal', nivel: 'P5–P6'
+  }
+];
+
+const totalPersonal = grupos.reduce((s,g)=>s+g.personal,0);
+const totalArea     = grupos.reduce((s,g)=>s+g.area,0);
+
+// ══════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════
+function fmt(n,dec=0){ return Number(n).toLocaleString('es-PA',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+
+const chartDefaults = { animation:{duration:600}, plugins:{ legend:{ labels:{ font:{family:'Segoe UI,Arial',size:12}, boxWidth:14 } } } };
+
+// ══════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════
+// TABLA SUMMARY
+// ══════════════════════════════════════════════════
+function buildSummaryTable(){
+  const tbody = document.getElementById('tablaSummary');
+  grupos.forEach(g=>{
+    const tr = document.createElement('tr');
+    const dens = (g.area/g.personal).toFixed(1);
+    tr.innerHTML = `
+      <td><span class="color-badge" style="background:${g.color}"></span>${g.nombre}</td>
+      <td style="text-align:right">${fmt(g.personal)}</td>
+      <td style="text-align:right">${fmt(g.area,1)}</td>
+      <td style="text-align:right">${dens}</td>`;
+    tbody.appendChild(tr);
+  });
+  const totRow = document.createElement('tr');
+  totRow.innerHTML = `<td>TOTAL</td><td style="text-align:right">${fmt(totalPersonal)}</td><td style="text-align:right">${fmt(totalArea,1)}</td><td style="text-align:right">${(totalArea/totalPersonal).toFixed(1)}</td>`;
+  tbody.appendChild(totRow);
+}
+
+// ══════════════════════════════════════════════════
+// TABLA PERSONAL DETALLE
+// ══════════════════════════════════════════════════
+function buildPersonalTable(filter='all'){
+  const tbody = document.getElementById('tablaPersonalBody');
+  tbody.innerHTML='';
+  const filtered = filter==='all' ? grupos : grupos.filter(g=>g.id===filter);
+  filtered.forEach(g=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML=`
+      <td><span class="color-badge" style="background:${g.color}"></span>${g.nombre}</td>
+      <td style="font-size:0.79rem">${g.deps}</td>
+      <td style="text-align:right;font-weight:700">${fmt(g.personal)}</td>
+      <td style="text-align:right">${fmt(g.area,1)}</td>
+      <td style="text-align:right">${(g.area/g.personal).toFixed(2)}</td>
+      <td style="text-align:right">${(g.personal/totalPersonal*100).toFixed(1)}%</td>`;
+    tbody.appendChild(tr);
+  });
+  if(filter==='all'){
+    const totRow=document.createElement('tr');
+    totRow.innerHTML=`<td colspan="2">TOTAL</td><td style="text-align:right">${fmt(totalPersonal)}</td><td style="text-align:right">${fmt(totalArea,1)}</td><td style="text-align:right">${(totalArea/totalPersonal).toFixed(2)}</td><td style="text-align:right">100%</td>`;
+    tbody.appendChild(totRow);
+  }
+}
+
+function filterPersonal(id){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  const btn = document.querySelector('.filter-btn.'+id);
+  if(btn) btn.classList.add('active');
+  buildPersonalTable(id);
+  updatePersonalCharts(id);
+}
+
+// ══════════════════════════════════════════════════
+// TABLA PROGRAMA
+// ══════════════════════════════════════════════════
+function buildProgramaTable(){
+  const tbody = document.getElementById('tablaPrograma');
+  grupos.forEach(g=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span class="color-badge" style="background:${g.color}"></span>${g.nombre}</td>
+      <td style="font-size:0.79rem">${g.deps}</td>
+      <td style="text-align:right;font-weight:700">${fmt(g.personal)}</td>
+      <td style="text-align:right">${fmt(g.area,1)}</td>
+      <td style="text-align:right">${(g.area/g.personal).toFixed(2)}</td>
+      <td><span style="font-weight:600;color:var(--navy)">${g.edificio}</span></td>
+      <td>${g.nivel}</td>`;
+    tbody.appendChild(tr);
+  });
+  const tot=document.createElement('tr');
+  tot.innerHTML=`<td colspan="2">TOTAL</td><td style="text-align:right">${fmt(totalPersonal)}</td><td style="text-align:right">${fmt(totalArea,1)}</td><td style="text-align:right">${(totalArea/totalPersonal).toFixed(2)}</td><td colspan="2">3 Edificios en "U"</td>`;
+  tbody.appendChild(tot);
+}
+
+// ══════════════════════════════════════════════════
+// DENSIDAD BARS
+// ══════════════════════════════════════════════════
+function buildDensidadBars(){
+  const wrap = document.getElementById('densidadBars');
+  const maxDens = Math.max(...grupos.map(g=>g.area/g.personal));
+  grupos.forEach(g=>{
+    const dens=(g.area/g.personal).toFixed(2);
+    const pct=(dens/maxDens*100).toFixed(1);
+    const div=document.createElement('div');
+    div.className='density-item';
+    div.innerHTML=`
+      <div class="density-name"><span class="color-badge" style="background:${g.color}"></span>${g.nombre}</div>
+      <div class="density-bar-wrap">
+        <div class="prog-bar">
+          <div class="prog-fill" style="width:${pct}%;background:${g.color}"></div>
+        </div>
+      </div>
+      <div class="density-val">${dens} m²</div>`;
+    wrap.appendChild(div);
+  });
+  // Standard line note
+  const note=document.createElement('p');
+  note.style.cssText='font-size:0.75rem;color:var(--sub);margin-top:12px;padding-top:10px;border-top:1px dashed var(--gray2)';
+  note.textContent='Estándar recomendado para oficinas gubernamentales: 8–12 m²/persona. Los grupos con menor densidad pueden requerir revisión de espacios.';
+  wrap.appendChild(note);
+}
+
+// ══════════════════════════════════════════════════
+// FLOOR DETAIL
+// ══════════════════════════════════════════════════
+const floorData = {
+  P1: {
+    principal: { title:'Planta 1 – Edificio Principal', content:`<strong>Seguridad y Control de Acceso</strong><br>• Lobby principal con torniquetes de acceso<br>• Recepción e información<br>• Sala de espera para visitas institucionales<br>• Cuarto de seguridad y CCTV<br>• Servicios sanitarios públicos<br>• Estacionamiento de bicicletas<br><br><em>Personal estimado: 10–15 agentes de seguridad (turnos)</em>` },
+    sec1: { title:'Planta 1 – Edificio Secundario N°1', content:`<strong>Atención al Público – Planta Principal</strong><br>• Área de recepción y orientación<br>• Filas y sistema de turnos<br>• Ventanillas de trámites migratorios<br>• Área de espera (~200 sillas)<br>• Acceso diferenciado PcD<br>• Control de acceso vehicular y peatonal<br><br><em>Flujo estimado: 200–500 usuarios/día</em>` },
+    sec2: { title:'Planta 1 – Edificio Secundario N°2', content:`<strong>Estacionamiento Staff + Control Vehicular</strong><br>• Entrada/salida vehicular controlada<br>• Garita de seguridad<br>• Primeros espacios de parqueo staff<br>• Cuarto de bombas y cisterna<br>• Generador de emergencia<br><br><em>Espacios estimados planta baja: 30–40 vehículos</em>` }
+  },
+  P2: {
+    principal: { title:'Planta 2 – Edificio Principal', content:`<strong>Archivos, Almacén y Trámites Documentales</strong><br>• Archivo Central de Migración<br>• Almacén general<br>• Correspondencia<br>• Dirección de Trámites Migratorios<br>• Naturalización<br>• Oficina de Trámites Especiales<br>• Visas Autorizadas<br><br><em>Personal estimado (Grupo Azul): ~180 funcionarios</em>` },
+    sec1: { title:'Planta 2 – Edificio Secundario N°1', content:`<strong>Concesiones y Servicios al Público</strong><br>• Cafetería pública<br>• Áreas de concesión comercial<br>• Servicios sanitarios públicos<br>• Pasillo de conexión con Edificio Principal<br><br><em>Aforo estimado: 100–150 personas</em>` },
+    sec2: { title:'Planta 2 – Edificio Secundario N°2', content:`<strong>Estacionamiento Staff (Nivel 2)</strong><br>• Continuación de espacios de parqueo para colaboradores<br>• Rampa de acceso vehicular<br>• Espacios PcD señalizados<br><br><em>Espacios estimados nivel 2: 40–50 vehículos</em>` }
+  },
+  P3: {
+    principal: { title:'Planta 3 – Edificio Principal', content:`<strong>Administración, Finanzas y Gestión Interna</strong><br>• Administración y Finanzas<br>• Auditoría Interna<br>• Bienes Patrimoniales<br>• Compras y Licitaciones<br>• Contabilidad<br>• Control Fiscal / EGEO<br>• Presupuesto<br>• Servicios Generales y Transporte<br>• Junta Disciplinaria<br><br><em>Personal estimado (Grupo Verde): ~194 funcionarios</em>` },
+    sec1: { title:'Planta 3 – Edificio Secundario N°1', content:`<strong>Docencia y Capacitación</strong><br>• Dirección de Docencia<br>• Sala de capacitación principal<br>• Aulas de formación<br>• Sala de videoconferencia<br>• Biblioteca / Centro de documentación<br><br><em>Capacidad estimada: 60–80 personas</em>` },
+    sec2: { title:'Planta 3 – Edificio Secundario N°2', content:`<strong>Celdas Preventivas</strong><br>• Área de procesamiento de detenidos<br>• Celdas masculinas (~8–12 celdas)<br>• Celdas femeninas (~4–6 celdas)<br>• Sala de entrevistas<br>• Servicios sanitarios diferenciados<br>• Área de custodia (personal juramentado)<br><br><em>Personal custodia: 16 agentes en turnos</em>` }
+  },
+  P4: {
+    principal: { title:'Planta 4 – Edificio Principal', content:`<strong>Operaciones, Tecnología y Análisis de Riesgo</strong><br>• Dirección de Análisis de Documentos<br>• Dirección de Análisis de Riesgo<br>• Dirección de Operaciones<br>• Dirección de Tecnología e Innovación (Data Center)<br>• Unidad de Escolta<br>• UATIM<br><br><em>Personal estimado (Grupo Morado): ~431 funcionarios</em><br><em>⚠️ Requiere infraestructura TI reforzada (UPS, A/C, seguridad física)</em>` },
+    sec1: { title:'Planta 4 – Edificio Secundario N°1', content:`<strong>DGI y Banco Nacional</strong><br>• Oficinas DGI (Dirección Gral. de Ingresos)<br>• Sucursal Banco Nacional de Panamá<br>• Sala de espera usuarios bancarios<br>• Bóveda / área segura (Banco Nacional)<br>• Servicios sanitarios<br><br><em>Personal externo estimado: ~13 funcionarios</em>` },
+    sec2: { title:'Planta 4 – Edificio Secundario N°2', content:`<strong>Albergue Masculino</strong><br>• Dormitorios colectivos<br>• Área de comedor / cocina<br>• Servicios sanitarios y duchas<br>• Sala de recreación<br>• Patio interior (si aplica)<br>• Acceso controlado / seguridad<br><br><em>Capacidad estimada: 30 personas retenidas</em>` }
+  },
+  P5: {
+    principal: { title:'Planta 5 – Edificio Principal', content:`<strong>Asesoría Legal, RRHH y Asuntos Internacionales</strong><br>• Asesoría Legal<br>• Asuntos Internacionales<br>• Clínica del Colaborador (adjunta a RRHH)<br>• Recursos Humanos<br>• Impedimentos<br>• Naturalización<br>• Protocolo<br>• Visas Autorizadas<br><br><em>Personal estimado (Grupos Amarillo + Rojo): ~287 funcionarios</em>` },
+    sec1: { title:'Planta 5 – Edificio Secundario N°1', content:`<strong>CAIPI y Servicios de Atención Integral</strong><br>• Oficinas CAIPI<br>• Salas de espera familias<br>• Área de atención a menores<br>• Sala de entrevistas privadas<br>• Servicios sanitarios especiales<br><br><em>Personal estimado: 10 funcionarios</em>` },
+    sec2: { title:'Planta 5 – Edificio Secundario N°2', content:`<strong>Albergue Femenino</strong><br>• Dormitorios colectivos femeninos<br>• Área de comedor<br>• Servicios sanitarios y duchas<br>• Sala de lactancia / atención a niños<br>• Acceso controlado / personal de custodia femenino<br><br><em>Capacidad estimada: 20 personas retenidas</em>` }
+  },
+  P6: {
+    principal: { title:'Planta 6 – Edificio Principal', content:`<strong>Alta Dirección, Protocolo y Despacho Superior</strong><br>• Despacho del Director General<br>• Sala de Directores / Junta Directiva<br>• Sala de Protocolo y Reuniones VIP<br>• Sala de prensa<br>• Dirección de Comunicaciones Estratégicas<br>• Planificación y Desarrollo Estratégico<br>• Juzgado Ejecutor<br><br><em>Personal: ~50 funcionarios de alta dirección</em>` },
+    sec1: { title:'Planta 6 – Edificio Secundario N°1', content:`<strong>Terraza / Áreas Técnicas</strong><br>• Posible terraza verde o área de descanso<br>• Cuarto de máquinas HVAC<br>• Cuarto de telecomunicaciones<br>• Tanques de agua elevados<br>• Paneles solares (si aplica por normativa)<br><br><em>Usos por definir en diseño final</em>` },
+    sec2: { title:'Planta 6 – Edificio Secundario N°2', content:`<strong>Dormitorios Personal Juramentado</strong><br>• Dormitorios masculinos (personal en turno)<br>• Dormitorios femeninos (personal en turno)<br>• Servicios sanitarios diferenciados<br>• Sala de descanso / break room<br>• Casilleros y vestuarios<br><br><em>Capacidad estimada: 30 personas (personal juramentado en turno)</em>` }
+  }
+};
+
+function showFloor(planta, edif){
+  const data = floorData[planta][edif];
+  document.getElementById('floorContent').innerHTML = `
+    <h3 style="color:var(--navy);font-size:0.95rem;margin-bottom:10px">${data.title}</h3>
+    <div style="line-height:1.8;color:var(--text)">${data.content}</div>`;
+}
+
+// ══════════════════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════════════════
+let chartPersonalBar, chartPersonalPie;
+
+function initCharts(){
+  const labels = grupos.map(g=>g.nombre);
+  const colors = grupos.map(g=>g.color);
+  const colorsLight = grupos.map(g=>g.colorLight);
+
+  // PANEL 1 — Donut personal
+  new Chart(document.getElementById('chartPersonalDonut'), {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data:grupos.map(g=>g.personal), backgroundColor:colors, borderWidth:2, borderColor:'#fff' }] },
+    options:{ ...chartDefaults, cutout:'62%', plugins:{
+      legend:{ position:'right', labels:{ font:{size:11}, generateLabels(chart){
+        return grupos.map((g,i)=>({ text:`${g.nombre}: ${fmt(g.personal)} (${(g.personal/totalPersonal*100).toFixed(1)}%)`, fillStyle:g.color, strokeStyle:g.color, lineWidth:0 }))
+      }}},
+      tooltip:{ callbacks:{ label: ctx=>`${ctx.label}: ${fmt(ctx.raw)} funcionarios (${(ctx.raw/totalPersonal*100).toFixed(1)}%)` }}
+    }}
+  });
+
+  // PANEL 1 — Bar áreas
+  new Chart(document.getElementById('chartAreaGrupo'), {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Área interna (m²)', data:grupos.map(g=>g.area), backgroundColor:colors, borderRadius:6, borderWidth:0 }] },
+    options:{ ...chartDefaults, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:ctx=>`${fmt(ctx.raw,1)} m²` }} },
+      scales:{ y:{ ticks:{ callback:v=>fmt(v)+' m²' }, grid:{ color:'#eee' } }, x:{ grid:{display:false} } } }
+  });
+
+  // PANEL 2 — Bar personal (filtrable)
+  chartPersonalBar = new Chart(document.getElementById('chartPersonalBar'), {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Funcionarios', data:grupos.map(g=>g.personal), backgroundColor:colors, borderRadius:6, borderWidth:0 }] },
+    options:{ ...chartDefaults, indexAxis:'y',
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:ctx=>`${fmt(ctx.raw)} funcionarios` }} },
+      scales:{ x:{ grid:{ color:'#eee' } }, y:{ grid:{display:false} } } }
+  });
+
+  // PANEL 2 — Pie personal
+  chartPersonalPie = new Chart(document.getElementById('chartPersonalPie'), {
+    type:'pie',
+    data:{ labels, datasets:[{ data:grupos.map(g=>g.personal), backgroundColor:colors, borderWidth:2, borderColor:'#fff' }] },
+    options:{ ...chartDefaults, plugins:{
+      legend:{ position:'bottom', labels:{ font:{size:11} } },
+      tooltip:{ callbacks:{ label:ctx=>`${ctx.label}: ${fmt(ctx.raw)} (${(ctx.raw/totalPersonal*100).toFixed(1)}%)` }}
+    }}
+  });
+
+  // PANEL 3 — Bar áreas
+  new Chart(document.getElementById('chartAreaBar'), {
+    type:'bar',
+    data:{ labels, datasets:[
+      { label:'Área Interna (m²)', data:grupos.map(g=>g.area), backgroundColor:colors, borderRadius:6 },
+      { label:'m²/persona ×50', data:grupos.map(g=>+(g.area/g.personal*50).toFixed(0)), backgroundColor:colorsLight, borderRadius:6, borderWidth:1, borderColor:colors }
+    ]},
+    options:{ ...chartDefaults,
+      plugins:{ legend:{ position:'top' }, tooltip:{ callbacks:{ label:ctx=>ctx.datasetIndex===0?`${fmt(ctx.raw,1)} m²`:`${(ctx.raw/50).toFixed(2)} m²/persona` }} },
+      scales:{ y:{ ticks:{ callback:v=>fmt(v) }, grid:{color:'#eee'} }, x:{ grid:{display:false} } } }
+  });
+
+  // PANEL 3 — Plantas actual
+  new Chart(document.getElementById('chartPlantasActual'), {
+    type:'bar',
+    data:{ labels:['Sótano 2','Sótano 1','P1','P2','P3','P4','Estacionam.'],
+      datasets:[{ label:'Área (m²)', data:[2760,580,1080,625,460,550,2700], backgroundColor:['#2E5C8A','#3A7BD5','#1F3864','#2979C5','#5B9BD5','#7EB5E8','#BF9000'], borderRadius:5 }]
+    },
+    options:{ ...chartDefaults,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:ctx=>`${fmt(ctx.raw,0)} m²` }} },
+      scales:{ y:{ ticks:{ callback:v=>fmt(v)+' m²' }, grid:{color:'#eee'} }, x:{grid:{display:false}} } }
+  });
+
+  // PANEL 3 — Comparativo actual vs propuesto
+  new Chart(document.getElementById('chartComparativo'), {
+    type:'bar',
+    data:{ labels:['Área Total','Área Interna SNM','Estacionam. (m²)','Personal'],
+      datasets:[
+        { label:'Actual', data:[8755,8755,2700,1348], backgroundColor:'#C0392B', borderRadius:5 },
+        { label:'Propuesto / Requerido', data:[13347.5,11650,2700,1348], backgroundColor:'#1F3864', borderRadius:5 }
+      ]
+    },
+    options:{ ...chartDefaults,
+      plugins:{ legend:{ position:'top' }, tooltip:{ callbacks:{ label:ctx=>`${fmt(ctx.raw,0)}` }} },
+      scales:{ y:{ ticks:{ callback:v=>fmt(v) }, grid:{color:'#eee'} }, x:{grid:{display:false}} } }
+  });
+
+  // PANEL 5 — Parking donut
+  new Chart(document.getElementById('chartParking'), {
+    type:'doughnut',
+    data:{ labels:['Staff SNM','Público / Usuarios','Autoridades / VIP','PcD (Ley 42)','Carga/Despacho'],
+      datasets:[{ data:[150,60,12,8,4], backgroundColor:['#1F3864','#BF9000','#7B3FA0','#C0392B','#2D7A3A'], borderWidth:2, borderColor:'#fff' }]
+    },
+    options:{ ...chartDefaults, cutout:'55%', plugins:{
+      legend:{ position:'bottom', labels:{font:{size:11}} },
+      tooltip:{ callbacks:{ label:ctx=>`${ctx.label}: ${ctx.raw} espacios` }}
+    }}
+  });
+
+  // PANEL 5 — Parking comparativo
+  new Chart(document.getElementById('chartParkComp'), {
+    type:'bar',
+    data:{ labels:['Staff','Público','VIP','PcD','Carga','Total'],
+      datasets:[
+        { label:'Actual (~)', data:[110,60,15,0,6,201], backgroundColor:'#C0392B80', borderColor:'#C0392B', borderWidth:1, borderRadius:4 },
+        { label:'Propuesto', data:[150,60,12,8,4,234], backgroundColor:'#1F386480', borderColor:'#1F3864', borderWidth:1, borderRadius:4 }
+      ]
+    },
+    options:{ ...chartDefaults,
+      plugins:{ legend:{position:'top'}, tooltip:{ callbacks:{ label:ctx=>`${ctx.label}: ${ctx.raw} espacios` }} },
+      scales:{ y:{ beginAtZero:true, grid:{color:'#eee'} }, x:{grid:{display:false}} } }
+  });
+}
+
+function updatePersonalCharts(filter){
+  const filtered = filter==='all' ? grupos : grupos.filter(g=>g.id===filter);
+  const labels = filtered.map(g=>g.nombre);
+  const data   = filtered.map(g=>g.personal);
+  const colors = filtered.map(g=>g.color);
+
+  chartPersonalBar.data.labels  = labels;
+  chartPersonalBar.data.datasets[0].data  = data;
+  chartPersonalBar.data.datasets[0].backgroundColor = colors;
+  chartPersonalBar.update();
+
+  chartPersonalPie.data.labels  = labels;
+  chartPersonalPie.data.datasets[0].data  = data;
+  chartPersonalPie.data.datasets[0].backgroundColor = colors;
+  chartPersonalPie.update();
+}
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+buildSummaryTable();
+buildPersonalTable('all');
+buildProgramaTable();
+buildDensidadBars();
+initCharts();
+</script>
+</body>
+</html>
